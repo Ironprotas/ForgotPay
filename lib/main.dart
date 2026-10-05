@@ -1,14 +1,22 @@
-
 import 'package:flutter/material.dart';
+import 'package:forgot_pay/services/pay_task_service.dart';
 import 'package:forgot_pay/ui/colors.dart';
 import 'package:forgot_pay/ui/screens/main/start_screen.dart';
+import 'services/dbase.dart';
 
-void main() {
-  runApp(const MyApp());
+late final AppDatabase db;
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  db = AppDatabase();
+  await db.customSelect('SELECT 1').get();
+  final taskService = PayTaskService(db);
+  runApp(MyApp(taskService: taskService));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  final PayTaskService taskService;
+  const MyApp({super.key, required this.taskService});
 
   @override
   Widget build(BuildContext context) {
@@ -16,7 +24,7 @@ class MyApp extends StatelessWidget {
       title: 'Не забудь оплатить',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        scaffoldBackgroundColor: AppColors.background,
+        scaffoldBackgroundColor: const Color.fromARGB(255, 179, 103, 103),
         colorScheme: ColorScheme.fromSeed(seedColor: AppColors.surface),
         textTheme: Typography.whiteCupertino,
         appBarTheme: const AppBarTheme(
@@ -24,7 +32,7 @@ class MyApp extends StatelessWidget {
           surfaceTintColor: Colors.transparent,
         ),
       ),
-      home: const StartScreen(),
+      home: StartScreen(taskService: taskService),
     );
   }
 }

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:forgot_pay/services/dbase.dart';
+import 'package:forgot_pay/services/pay_task_service.dart';
 import 'package:forgot_pay/ui/colors.dart';
 import 'package:table_calendar/table_calendar.dart';
 
 class StartScreen extends StatefulWidget {
-  const StartScreen({super.key});
+  final PayTaskService taskService;
+  const StartScreen({super.key, required this.taskService});
 
   @override
   State<StartScreen> createState() => _StartScreenState();
@@ -12,6 +15,7 @@ class StartScreen extends StatefulWidget {
 class _StartScreenState extends State<StartScreen> {
   final DateTime _focusDate = DateTime.now();
   DateTime? _selectedDate;
+  PayTaskService get _service => widget.taskService;
 
   @override
   Widget build(BuildContext context) {
@@ -31,24 +35,20 @@ class _StartScreenState extends State<StartScreen> {
             },
           ),
           Expanded(
-            child: ListTileTheme(
-              data: const ListTileThemeData(textColor: AppColors.textPrimary),
-              child: ListView(
-                children: [
-                  ListTile(
-                    leading: Icon(Icons.access_alarm),
-                    title: Text('Заплатить за Yandex'),
-                    onTap: () {
-                      
-                    },
-                  ),
-                  ListTile(
-                    leading: Icon(Icons.access_alarm),
-                    title: Text('Заплатить за ChatGpt'),
-                  ),
-                  ListTile(leading: Icon(Icons.access_alarm), title: Text('Заплатить за Cursor')),
-                ],
-              ),
+            child: StreamBuilder<List<PayTask>>(
+              stream: _service.watchForDay(_selectedDate ?? _focusDate),
+              builder: (context, snapshot) {
+                final tasks = snapshot.data ?? [];
+                return ListView(
+                  children: [
+                    for (final t in tasks)
+                      ListTile(
+                        title: Text(t.name),
+                        subtitle: Text('${t.price} ₽'),
+                      ),
+                  ],
+                );
+              },
             ),
           ),
         ],
