@@ -82,6 +82,21 @@ class $PayTasksTable extends PayTasks with TableInfo<$PayTasksTable, PayTask> {
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
+  static const VerificationMeta _isReplayMeta = const VerificationMeta(
+    'isReplay',
+  );
+  @override
+  late final GeneratedColumn<bool> isReplay = GeneratedColumn<bool>(
+    'is_replay',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_replay" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -91,6 +106,7 @@ class $PayTasksTable extends PayTasks with TableInfo<$PayTasksTable, PayTask> {
     price,
     notification,
     createdAt,
+    isReplay,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -155,6 +171,12 @@ class $PayTasksTable extends PayTasks with TableInfo<$PayTasksTable, PayTask> {
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
     }
+    if (data.containsKey('is_replay')) {
+      context.handle(
+        _isReplayMeta,
+        isReplay.isAcceptableOrUnknown(data['is_replay']!, _isReplayMeta),
+      );
+    }
     return context;
   }
 
@@ -192,6 +214,10 @@ class $PayTasksTable extends PayTasks with TableInfo<$PayTasksTable, PayTask> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      isReplay: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_replay'],
+      )!,
     );
   }
 
@@ -209,6 +235,7 @@ class PayTask extends DataClass implements Insertable<PayTask> {
   final int price;
   final DateTime notification;
   final DateTime createdAt;
+  final bool isReplay;
   const PayTask({
     required this.id,
     required this.name,
@@ -217,6 +244,7 @@ class PayTask extends DataClass implements Insertable<PayTask> {
     required this.price,
     required this.notification,
     required this.createdAt,
+    required this.isReplay,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -232,6 +260,7 @@ class PayTask extends DataClass implements Insertable<PayTask> {
     map['price'] = Variable<int>(price);
     map['notification'] = Variable<DateTime>(notification);
     map['created_at'] = Variable<DateTime>(createdAt);
+    map['is_replay'] = Variable<bool>(isReplay);
     return map;
   }
 
@@ -246,6 +275,7 @@ class PayTask extends DataClass implements Insertable<PayTask> {
       price: Value(price),
       notification: Value(notification),
       createdAt: Value(createdAt),
+      isReplay: Value(isReplay),
     );
   }
 
@@ -262,6 +292,7 @@ class PayTask extends DataClass implements Insertable<PayTask> {
       price: serializer.fromJson<int>(json['price']),
       notification: serializer.fromJson<DateTime>(json['notification']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      isReplay: serializer.fromJson<bool>(json['isReplay']),
     );
   }
   @override
@@ -275,6 +306,7 @@ class PayTask extends DataClass implements Insertable<PayTask> {
       'price': serializer.toJson<int>(price),
       'notification': serializer.toJson<DateTime>(notification),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'isReplay': serializer.toJson<bool>(isReplay),
     };
   }
 
@@ -286,6 +318,7 @@ class PayTask extends DataClass implements Insertable<PayTask> {
     int? price,
     DateTime? notification,
     DateTime? createdAt,
+    bool? isReplay,
   }) => PayTask(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -294,6 +327,7 @@ class PayTask extends DataClass implements Insertable<PayTask> {
     price: price ?? this.price,
     notification: notification ?? this.notification,
     createdAt: createdAt ?? this.createdAt,
+    isReplay: isReplay ?? this.isReplay,
   );
   PayTask copyWithCompanion(PayTasksCompanion data) {
     return PayTask(
@@ -308,6 +342,7 @@ class PayTask extends DataClass implements Insertable<PayTask> {
           ? data.notification.value
           : this.notification,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      isReplay: data.isReplay.present ? data.isReplay.value : this.isReplay,
     );
   }
 
@@ -320,14 +355,23 @@ class PayTask extends DataClass implements Insertable<PayTask> {
           ..write('note: $note, ')
           ..write('price: $price, ')
           ..write('notification: $notification, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('isReplay: $isReplay')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, description, note, price, notification, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    description,
+    note,
+    price,
+    notification,
+    createdAt,
+    isReplay,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -338,7 +382,8 @@ class PayTask extends DataClass implements Insertable<PayTask> {
           other.note == this.note &&
           other.price == this.price &&
           other.notification == this.notification &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.isReplay == this.isReplay);
 }
 
 class PayTasksCompanion extends UpdateCompanion<PayTask> {
@@ -349,6 +394,7 @@ class PayTasksCompanion extends UpdateCompanion<PayTask> {
   final Value<int> price;
   final Value<DateTime> notification;
   final Value<DateTime> createdAt;
+  final Value<bool> isReplay;
   const PayTasksCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -357,6 +403,7 @@ class PayTasksCompanion extends UpdateCompanion<PayTask> {
     this.price = const Value.absent(),
     this.notification = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.isReplay = const Value.absent(),
   });
   PayTasksCompanion.insert({
     this.id = const Value.absent(),
@@ -366,6 +413,7 @@ class PayTasksCompanion extends UpdateCompanion<PayTask> {
     required int price,
     required DateTime notification,
     this.createdAt = const Value.absent(),
+    this.isReplay = const Value.absent(),
   }) : name = Value(name),
        price = Value(price),
        notification = Value(notification);
@@ -377,6 +425,7 @@ class PayTasksCompanion extends UpdateCompanion<PayTask> {
     Expression<int>? price,
     Expression<DateTime>? notification,
     Expression<DateTime>? createdAt,
+    Expression<bool>? isReplay,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -386,6 +435,7 @@ class PayTasksCompanion extends UpdateCompanion<PayTask> {
       if (price != null) 'price': price,
       if (notification != null) 'notification': notification,
       if (createdAt != null) 'created_at': createdAt,
+      if (isReplay != null) 'is_replay': isReplay,
     });
   }
 
@@ -397,6 +447,7 @@ class PayTasksCompanion extends UpdateCompanion<PayTask> {
     Value<int>? price,
     Value<DateTime>? notification,
     Value<DateTime>? createdAt,
+    Value<bool>? isReplay,
   }) {
     return PayTasksCompanion(
       id: id ?? this.id,
@@ -406,6 +457,7 @@ class PayTasksCompanion extends UpdateCompanion<PayTask> {
       price: price ?? this.price,
       notification: notification ?? this.notification,
       createdAt: createdAt ?? this.createdAt,
+      isReplay: isReplay ?? this.isReplay,
     );
   }
 
@@ -433,6 +485,9 @@ class PayTasksCompanion extends UpdateCompanion<PayTask> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (isReplay.present) {
+      map['is_replay'] = Variable<bool>(isReplay.value);
+    }
     return map;
   }
 
@@ -445,7 +500,8 @@ class PayTasksCompanion extends UpdateCompanion<PayTask> {
           ..write('note: $note, ')
           ..write('price: $price, ')
           ..write('notification: $notification, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('isReplay: $isReplay')
           ..write(')'))
         .toString();
   }
@@ -471,6 +527,7 @@ typedef $$PayTasksTableCreateCompanionBuilder =
       required int price,
       required DateTime notification,
       Value<DateTime> createdAt,
+      Value<bool> isReplay,
     });
 typedef $$PayTasksTableUpdateCompanionBuilder =
     PayTasksCompanion Function({
@@ -481,6 +538,7 @@ typedef $$PayTasksTableUpdateCompanionBuilder =
       Value<int> price,
       Value<DateTime> notification,
       Value<DateTime> createdAt,
+      Value<bool> isReplay,
     });
 
 class $$PayTasksTableFilterComposer
@@ -524,6 +582,11 @@ class $$PayTasksTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isReplay => $composableBuilder(
+    column: $table.isReplay,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -571,6 +634,11 @@ class $$PayTasksTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get isReplay => $composableBuilder(
+    column: $table.isReplay,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PayTasksTableAnnotationComposer
@@ -606,6 +674,9 @@ class $$PayTasksTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get isReplay =>
+      $composableBuilder(column: $table.isReplay, builder: (column) => column);
 }
 
 class $$PayTasksTableTableManager
@@ -643,6 +714,7 @@ class $$PayTasksTableTableManager
                 Value<int> price = const Value.absent(),
                 Value<DateTime> notification = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<bool> isReplay = const Value.absent(),
               }) => PayTasksCompanion(
                 id: id,
                 name: name,
@@ -651,6 +723,7 @@ class $$PayTasksTableTableManager
                 price: price,
                 notification: notification,
                 createdAt: createdAt,
+                isReplay: isReplay,
               ),
           createCompanionCallback:
               ({
@@ -661,6 +734,7 @@ class $$PayTasksTableTableManager
                 required int price,
                 required DateTime notification,
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<bool> isReplay = const Value.absent(),
               }) => PayTasksCompanion.insert(
                 id: id,
                 name: name,
@@ -669,6 +743,7 @@ class $$PayTasksTableTableManager
                 price: price,
                 notification: notification,
                 createdAt: createdAt,
+                isReplay: isReplay,
               ),
           withReferenceMapper: (p0) => p0
               .map(
