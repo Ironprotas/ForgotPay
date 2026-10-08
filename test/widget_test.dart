@@ -9,11 +9,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:forgot_pay/main.dart';
+import 'package:forgot_pay/services/dbase.dart';
+import 'package:forgot_pay/services/pay_task_service.dart';
 
-void main() {
+void main() async {
+
+    WidgetsFlutterBinding.ensureInitialized();
+  db = AppDatabase();
+  await db.customSelect('SELECT 1').get();
+  final taskService = PayTaskService(db);
+  runApp(MyApp(taskService: taskService));
   testWidgets('Counter increments smoke test', (WidgetTester tester) async {
     // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(MyApp(taskService: taskService ));
 
     // Verify that our counter starts at 0.
     expect(find.text('0'), findsOneWidget);
