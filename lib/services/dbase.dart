@@ -17,6 +17,7 @@ class PayTasks extends Table {
   IntColumn get price => integer()();
   DateTimeColumn get notification => dateTime()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  BoolColumn get isReplay => boolean().withDefault(const Constant(true))();
 }
 
 LazyDatabase _openConnection() {

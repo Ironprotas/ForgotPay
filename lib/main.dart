@@ -24,12 +24,12 @@ class MyApp extends StatelessWidget {
       title: 'Не забудь оплатить',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        scaffoldBackgroundColor: const Color.fromARGB(255, 179, 103, 103),
+        scaffoldBackgroundColor: const Color.fromARGB(223, 16, 33, 46),
         colorScheme: ColorScheme.fromSeed(seedColor: AppColors.surface),
         textTheme: Typography.whiteCupertino,
         appBarTheme: const AppBarTheme(
-          backgroundColor: AppColors.background,
-          surfaceTintColor: Colors.transparent,
+          backgroundColor: Color.fromARGB(223, 16, 33, 46),
+          surfaceTintColor: Color.fromARGB(129, 172, 159, 159),
         ),
       ),
       home: StartScreen(taskService: taskService),

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:forgot_pay/services/dbase.dart';
 import 'package:forgot_pay/services/pay_task_service.dart';
-import 'package:forgot_pay/ui/colors.dart';
 import 'package:table_calendar/table_calendar.dart';
+
+import '../Wigets/CreateNoteDialodWiget.dart';
 
 class StartScreen extends StatefulWidget {
   final PayTaskService taskService;
@@ -16,6 +17,7 @@ class _StartScreenState extends State<StartScreen> {
   final DateTime _focusDate = DateTime.now();
   DateTime? _selectedDate;
   PayTaskService get _service => widget.taskService;
+  CalendarFormat _calendarFormat = CalendarFormat.month;
 
   @override
   Widget build(BuildContext context) {
@@ -25,6 +27,12 @@ class _StartScreenState extends State<StartScreen> {
         children: [
           const SizedBox(height: 10),
           TableCalendar(
+            calendarFormat: _calendarFormat,
+            onFormatChanged: (format) {
+              setState(() {
+                _calendarFormat = format;
+              });
+            },
             rowHeight: 40,
             daysOfWeekHeight: 24.0,
             focusedDay: _focusDate,
@@ -50,6 +58,20 @@ class _StartScreenState extends State<StartScreen> {
                 );
               },
             ),
+          ),
+          SizedBox(height: 20),
+          IconButton(
+            iconSize: 48,
+            icon: const Icon(Icons.add),
+            onPressed: () async {
+              final note = showDialog(
+                context: context,
+                builder: (context) => const Createnotedialodwiget(),
+              );
+              if (note == null) return;
+
+
+            },
           ),
         ],
       ),
