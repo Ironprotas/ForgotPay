@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:forgot_pay/services/dbase.dart';
 import 'package:forgot_pay/services/pay_task_service.dart';
+import 'package:forgot_pay/ui/screens/notes/create_note.dart';
 import 'package:table_calendar/table_calendar.dart';
-
-import '../Wigets/CreateNoteDialodWiget.dart';
 
 class StartScreen extends StatefulWidget {
   final PayTaskService taskService;
@@ -53,6 +52,12 @@ class _StartScreenState extends State<StartScreen> {
                       ListTile(
                         title: Text(t.name),
                         subtitle: Text('${t.price} ₽'),
+                        trailing: IconButton(
+                          icon: const Icon(Icons.delete),
+                          onPressed: () async {
+                            await _service.remove(t.id);
+                          },
+                        ),
                       ),
                   ],
                 );
@@ -64,13 +69,13 @@ class _StartScreenState extends State<StartScreen> {
             iconSize: 48,
             icon: const Icon(Icons.add),
             onPressed: () async {
-              final note = showDialog(
+              final saved = await showDialog<bool>(
                 context: context,
-                builder: (context) => const Createnotedialodwiget(),
+                builder: (context) =>
+                    Dialog(child: CreateNote(taskService: widget.taskService)),
               );
-              if (note == null) return;
-
-
+              if (!mounted) return;
+              if (saved == true) {}
             },
           ),
         ],

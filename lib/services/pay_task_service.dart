@@ -11,6 +11,7 @@ class PayTaskService {
     String? note,
     required int price,
     required DateTime notification,
+    bool isReplay = true,
   }) {
     return _db
         .into(_db.payTasks)
@@ -21,6 +22,7 @@ class PayTaskService {
             note: Value(note),
             price: price,
             notification: notification,
+            isReplay: Value(isReplay),
           ),
         );
   }
