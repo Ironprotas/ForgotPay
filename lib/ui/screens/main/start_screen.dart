@@ -4,7 +4,7 @@ import 'package:forgot_pay/services/pay_task_service.dart';
 import 'package:forgot_pay/ui/screens/notes/create_note.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:forgot_pay/ui/colors.dart';
-import 'package:forgot_pay/ui/colors.dart';
+import 'package:forgot_pay/ui/screens/view_note.dart';
 
 class StartScreen extends StatefulWidget {
   final PayTaskService taskService;
@@ -60,9 +60,6 @@ class _StartScreenState extends State<StartScreen> {
         selectedDay.month + 1,
         0,
       ).day;
-
-      // Если оплата 31-го, а в месяце 30 дней,
-      // показываем её 30-го.
       final paymentDay = date.day > daysInMonth ? daysInMonth : date.day;
 
       return selectedDay.day == paymentDay;
@@ -77,8 +74,6 @@ class _StartScreenState extends State<StartScreen> {
         child: CreateNote(taskService: _service, task: task),
       ),
     );
-
-    // Stream обновит календарь и список автоматически.
   }
 
   Future<void> _deleteNote(PayTask task) async {
@@ -91,6 +86,13 @@ class _StartScreenState extends State<StartScreen> {
         const SnackBar(content: Text('Не удалось удалить заметку.')),
       );
     }
+  }
+
+  Future<void> _showNote(PayTask task) async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => ViewNote(task: task),
+    );
   }
 
   @override
@@ -194,7 +196,7 @@ class _StartScreenState extends State<StartScreen> {
                             return ListTile(
                               title: Text(task.name),
                               subtitle: Text('${task.price} ₽'),
-                              onTap: () => _openNote(task: task),
+                              onTap: () =>  _showNote(task),
                               trailing: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
