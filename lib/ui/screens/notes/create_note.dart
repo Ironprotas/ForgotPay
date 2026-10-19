@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:forgot_pay/services/dbase.dart';
 import 'package:forgot_pay/services/pay_task_service.dart';
 
 class CreateNote extends StatefulWidget {
   final PayTaskService taskService;
-  const CreateNote({super.key, required this.taskService});
+  final PayTask? task;
+
+  const CreateNote({super.key, required this.taskService, this.task});
 
   @override
   State<CreateNote> createState() => _CreateNoteState();
@@ -13,10 +16,13 @@ class CreateNote extends StatefulWidget {
 class _CreateNoteState extends State<CreateNote> {
   PayTaskService get _service => widget.taskService;
 
+  bool get _isEditing => widget.task != null;
+
   final _title = TextEditingController();
   final _description = TextEditingController();
   final _note = TextEditingController();
   final _price = TextEditingController();
+
   bool _isReplay = true;
   DateTime? _notification;
 
@@ -25,6 +31,21 @@ class _CreateNoteState extends State<CreateNote> {
   String? _dateError;
 
   bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    final task = widget.task;
+    if (task == null) return;
+
+    _title.text = task.name;
+    _description.text = task.description ?? '';
+    _note.text = task.note ?? '';
+    _price.text = task.price.toString();
+    _isReplay = task.isReplay;
+    _notification = task.notification;
+  }
 
   @override
   void dispose() {
@@ -55,11 +76,25 @@ class _CreateNoteState extends State<CreateNote> {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
 
+    final savedDate = _notification ?? today;
+    final initialDate = DateTime(
+      savedDate.year,
+      savedDate.month,
+      savedDate.day,
+    );
+
+    final firstDate = initialDate.isBefore(today) ? initialDate : today;
+
+    final defaultLastDate = DateTime(today.year + 10, 12, 31);
+    final lastDate = initialDate.isAfter(defaultLastDate)
+        ? initialDate
+        : defaultLastDate;
+
     final date = await showDatePicker(
       context: context,
-      initialDate: _notification ?? today,
-      firstDate: today,
-      lastDate: DateTime(today.year + 10, 12, 31),
+      initialDate: initialDate,
+      firstDate: firstDate,
+      lastDate: lastDate,
     );
 
     if (!mounted || date == null) return;
@@ -85,16 +120,29 @@ class _CreateNoteState extends State<CreateNote> {
     try {
       final description = _description.text.trim();
       final note = _note.text.trim();
+      final task = widget.task;
 
-      await _service.add(
-        name: _title.text.trim(),
-        description: description.isEmpty ? null : description,
-        note: note.isEmpty ? null : note,
-        price: int.parse(_price.text.trim()),
-        notification: _notification!,
-        isReplay: _isReplay ?? true,
-      );
-
+      if (task == null) {
+      var id = await _service.add(
+          name: _title.text.trim(),
+          description: description.isEmpty ? null : description,
+          note: note.isEmpty ? null : note,
+          price: int.parse(_price.text.trim()),
+          notification: _notification!,
+          isReplay: _isReplay,
+        );
+      } else {
+        await _service.update(
+          id: task.id,
+          name: _title.text.trim(),
+          description: description.isEmpty ? null : description,
+          note: note.isEmpty ? null : note,
+          price: int.parse(_price.text.trim()),
+          notification: _notification!,
+          isReplay: _isReplay,
+        );
+      }
+    
       if (!mounted) return;
 
       Navigator.pop(context, true);
@@ -115,128 +163,134 @@ class _CreateNoteState extends State<CreateNote> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        20,
-        20,
-        MediaQuery.of(context).viewInsets.bottom + 20,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Создать заметку',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 20),
-
-            TextField(
-              controller: _title,
-              enabled: !_saving,
-              textCapitalization: TextCapitalization.sentences,
-              textInputAction: TextInputAction.next,
-              decoration: InputDecoration(
-                labelText: 'Заголовок',
-                hintText: 'Например, оплата интернета',
-                errorText: _titleError,
-                border: const OutlineInputBorder(),
+    return PopScope(
+      canPop: !_saving,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          20,
+          20,
+          MediaQuery.of(context).viewInsets.bottom + 20,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                _isEditing ? 'Редактировать заметку' : 'Создать заметку',
+                style: Theme.of(context).textTheme.titleLarge,
               ),
-            ),
-            const SizedBox(height: 16),
+              const SizedBox(height: 20),
 
-            TextField(
-              controller: _description,
-              enabled: !_saving,
-              minLines: 2,
-              maxLines: 4,
-              decoration: const InputDecoration(
-                labelText: 'Описание',
-                hintText: 'Необязательно',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            TextField(
-              controller: _note,
-              enabled: !_saving,
-              minLines: 2,
-              maxLines: 4,
-              decoration: const InputDecoration(
-                labelText: 'Примечание',
-                hintText: 'Необязательно',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            TextField(
-              controller: _price,
-              enabled: !_saving,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: InputDecoration(
-                labelText: 'Сумма',
-                hintText: 'Например, 750',
-                suffixText: '₽',
-                errorText: _priceError,
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            InkWell(
-              onTap: _saving ? null : _selectDate,
-              borderRadius: BorderRadius.circular(4),
-              child: InputDecorator(
+              TextField(
+                controller: _title,
+                enabled: !_saving,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.next,
                 decoration: InputDecoration(
-                  labelText: 'Дата напоминания',
-                  enabled: !_saving,
-                  errorText: _dateError,
-                  suffixIcon: const Icon(Icons.calendar_month),
+                  labelText: 'Заголовок',
+                  hintText: 'Например, оплата интернета',
+                  errorText: _titleError,
                   border: const OutlineInputBorder(),
                 ),
-                child: Text(
-                  _notification == null
-                      ? 'Выберите дату'
-                      : _formatDate(_notification!),
+              ),
+              const SizedBox(height: 16),
+
+              TextField(
+                controller: _description,
+                enabled: !_saving,
+                minLines: 2,
+                maxLines: 4,
+                decoration: const InputDecoration(
+                  labelText: 'Описание',
+                  hintText: 'Необязательно',
+                  border: OutlineInputBorder(),
                 ),
               ),
-            ),
-            const SizedBox(height: 24),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Checkbox(
-                  value: _isReplay,
-                  onChanged: (bool? newValue) {
-                    setState(() {
-                      _isReplay = newValue ?? true;
-                    });
-                  },
+              const SizedBox(height: 16),
+
+              TextField(
+                controller: _note,
+                enabled: !_saving,
+                minLines: 2,
+                maxLines: 4,
+                decoration: const InputDecoration(
+                  labelText: 'Примечание',
+                  hintText: 'Необязательно',
+                  border: OutlineInputBorder(),
                 ),
-                const Text("Включит повтор"),
-              ],
-            ),
-            FilledButton(
-              onPressed: _saving ? null : _save,
-              child: _saving
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Сохранить'),
-            ),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: _saving ? null : () => Navigator.pop(context),
-              child: const Text('Отмена'),
-            ),
-          ],
+              ),
+              const SizedBox(height: 16),
+
+              TextField(
+                controller: _price,
+                enabled: !_saving,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: InputDecoration(
+                  labelText: 'Сумма',
+                  hintText: 'Например, 750',
+                  suffixText: '₽',
+                  errorText: _priceError,
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              InkWell(
+                onTap: _saving ? null : _selectDate,
+                borderRadius: BorderRadius.circular(4),
+                child: InputDecorator(
+                  decoration: InputDecoration(
+                    labelText: 'Дата напоминания',
+                    enabled: !_saving,
+                    errorText: _dateError,
+                    suffixIcon: const Icon(Icons.calendar_month),
+                    border: const OutlineInputBorder(),
+                  ),
+                  child: Text(
+                    _notification == null
+                        ? 'Выберите дату'
+                        : _formatDate(_notification!),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: const Text('Включить повтор'),
+                value: _isReplay,
+                onChanged: _saving
+                    ? null
+                    : (value) {
+                        setState(() {
+                          _isReplay = value ?? true;
+                        });
+                      },
+              ),
+              const SizedBox(height: 16),
+
+              FilledButton(
+                onPressed: _saving ? null : _save,
+                child: _saving
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Сохранить'),
+              ),
+              const SizedBox(height: 8),
+
+              TextButton(
+                onPressed: _saving ? null : () => Navigator.pop(context),
+                child: const Text('Отмена'),
+              ),
+            ],
+          ),
         ),
       ),
     );

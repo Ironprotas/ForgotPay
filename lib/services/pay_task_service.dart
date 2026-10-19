@@ -61,4 +61,27 @@ class PayTaskService {
           ..orderBy([(t) => OrderingTerm.asc(t.notification)]))
         .watch();
   }
+
+  Future<void> update({
+    required int id,
+    required String name,
+    String? description,
+    String? note,
+    required int price,
+    required DateTime notification,
+    required bool isReplay,
+  }) async {
+    await (_db.update(
+      _db.payTasks,
+    )..where((table) => table.id.equals(id))).write(
+      PayTasksCompanion(
+        name: Value(name),
+        description: Value(description),
+        note: Value(note),
+        price: Value(price),
+        notification: Value(notification),
+        isReplay: Value(isReplay),
+      ),
+    );
+  }
 }
