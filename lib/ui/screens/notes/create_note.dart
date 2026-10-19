@@ -233,7 +233,6 @@ class _CreateNoteState extends State<CreateNote> {
                   hintText: 'Например, 750',
                   suffixText: '₽',
                   errorText: _priceError,
-                  border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 16),
@@ -247,7 +246,6 @@ class _CreateNoteState extends State<CreateNote> {
                     enabled: !_saving,
                     errorText: _dateError,
                     suffixIcon: const Icon(Icons.calendar_month),
-                    border: const OutlineInputBorder(),
                   ),
                   child: Text(
                     _notification == null

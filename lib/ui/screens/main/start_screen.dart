@@ -3,6 +3,8 @@ import 'package:forgot_pay/services/dbase.dart';
 import 'package:forgot_pay/services/pay_task_service.dart';
 import 'package:forgot_pay/ui/screens/notes/create_note.dart';
 import 'package:table_calendar/table_calendar.dart';
+import 'package:forgot_pay/ui/colors.dart';
+import 'package:forgot_pay/ui/colors.dart';
 
 class StartScreen extends StatefulWidget {
   final PayTaskService taskService;
@@ -148,11 +150,34 @@ class _StartScreenState extends State<StartScreen> {
                   },
 
                   calendarStyle: const CalendarStyle(
-                    markersMaxCount: 3,
-                    markerDecoration: BoxDecoration(
-                      color: Colors.orange,
+                    defaultTextStyle: TextStyle(color: AppColors.textPrimary),
+                    weekendTextStyle: TextStyle(color: AppColors.primary),
+                    outsideTextStyle: TextStyle(color: AppColors.textSecondary),
+                    selectedDecoration: BoxDecoration(
+                      color: AppColors.primary,
                       shape: BoxShape.circle,
                     ),
+                    selectedTextStyle: TextStyle(
+                      color: AppColors.onPrimary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    todayDecoration: BoxDecoration(
+                      color: AppColors.surfaceVariant,
+                      shape: BoxShape.circle,
+                    ),
+                    todayTextStyle: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    markersMaxCount: 3,
+                    markerDecoration: BoxDecoration(
+                      color: AppColors.primary,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  daysOfWeekStyle: const DaysOfWeekStyle(
+                    weekdayStyle: TextStyle(color: AppColors.textSecondary),
+                    weekendStyle: TextStyle(color: AppColors.primary),
                   ),
                 ),
 
