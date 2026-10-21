@@ -30,13 +30,17 @@ class NotificationService {
     tz_data.initializeTimeZones();
 
     final timezone = await FlutterTimezone.getLocalTimezone();
-    tz.setLocalLocation(tz.getLocation(timezone.identifier));
+    final identifier = timezone.identifier;
+
+    final location = identifier == 'GMT' || identifier == 'UTC'
+        ? tz.UTC
+        : tz.getLocation(identifier);
+
+    tz.setLocalLocation(location);
 
     await _plugin.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings(
-          '@mipmap/ic_launcher',
-        ),
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       ),
     );
 
@@ -46,8 +50,10 @@ class NotificationService {
   Future<bool> requestPermission() async {
     await init();
 
-    final android = _plugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
 
     return await android?.requestNotificationsPermission() ?? false;
   }
@@ -76,24 +82,16 @@ class NotificationService {
     final startMonth = DateTime(date.year, date.month);
     final currentMonth = DateTime(now.year, now.month);
 
-    final firstMonth =
-        isReplay && startMonth.isBefore(currentMonth)
-            ? currentMonth
-            : startMonth;
+    final firstMonth = isReplay && startMonth.isBefore(currentMonth)
+        ? currentMonth
+        : startMonth;
 
     final count = isReplay ? 12 : 1;
 
     for (var index = 0; index < count; index++) {
-      final month = DateTime(
-        firstMonth.year,
-        firstMonth.month + index,
-      );
+      final month = DateTime(firstMonth.year, firstMonth.month + index);
 
-      final daysInMonth = DateTime(
-        month.year,
-        month.month + 1,
-        0,
-      ).day;
+      final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
 
       final day = min(date.day, daysInMonth);
 
@@ -155,26 +153,17 @@ class NotificationService {
     );
   }
 
- 
   Future<void> cancelForTask(int taskId) async {
     await init();
 
     for (var index = 0; index < 12; index++) {
-      await _plugin.cancel(
-        id: _notificationId(taskId, index, false),
-      );
+      await _plugin.cancel(id: _notificationId(taskId, index, false));
 
-      await _plugin.cancel(
-        id: _notificationId(taskId, index, true),
-      );
+      await _plugin.cancel(id: _notificationId(taskId, index, true));
     }
   }
 
-  int _notificationId(
-    int taskId,
-    int monthIndex,
-    bool paymentDay,
-  ) {
+  int _notificationId(int taskId, int monthIndex, bool paymentDay) {
     return taskId * 100 + monthIndex * 2 + (paymentDay ? 1 : 0);
   }
 }
