@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:forgot_pay/services/dbase.dart';
 import 'package:forgot_pay/services/pay_task_service.dart';
+import 'package:forgot_pay/services/notification_service.dart';
 
 class CreateNote extends StatefulWidget {
   final PayTaskService taskService;
@@ -120,30 +121,74 @@ class _CreateNoteState extends State<CreateNote> {
     try {
       final description = _description.text.trim();
       final note = _note.text.trim();
+      final name = _title.text.trim();
+      final price = int.parse(_price.text.trim());
+      final date = _notification!;
       final task = widget.task;
 
+      final int id;
+
       if (task == null) {
-      var id = await _service.add(
-          name: _title.text.trim(),
+        id = await _service.add(
+          name: name,
           description: description.isEmpty ? null : description,
           note: note.isEmpty ? null : note,
-          price: int.parse(_price.text.trim()),
-          notification: _notification!,
+          price: price,
+          notification: date,
           isReplay: _isReplay,
         );
       } else {
+        id = task.id;
+
         await _service.update(
-          id: task.id,
-          name: _title.text.trim(),
+          id: id,
+          name: name,
           description: description.isEmpty ? null : description,
           note: note.isEmpty ? null : note,
-          price: int.parse(_price.text.trim()),
-          notification: _notification!,
+          price: price,
+          notification: date,
           isReplay: _isReplay,
         );
       }
-    
+
+      // Запись уже сохранена. Ошибку уведомлений обрабатываем отдельно,
+      // чтобы повторное сохранение не создало дубликат.
+      String? notificationWarning;
+
+      try {
+        final notifications = NotificationService.instance;
+        final allowed = await notifications.requestPermission();
+
+        if (allowed) {
+          await notifications.scheduleForTask(
+            taskId: id,
+            title: name,
+            price: price,
+            date: date,
+            isReplay: _isReplay,
+          );
+        } else {
+          // Убираем прежнее расписание при редактировании.
+          await notifications.cancelForTask(id);
+
+          notificationWarning =
+              'Запись сохранена. Для напоминаний разрешите '
+              'уведомления в настройках приложения.';
+        }
+      } catch (error) {
+        debugPrint('Ошибка планирования уведомлений: $error');
+
+        notificationWarning =
+            'Запись сохранена, но уведомления настроить не удалось.';
+      }
+
       if (!mounted) return;
+
+      if (notificationWarning != null) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(notificationWarning)));
+      }
 
       Navigator.pop(context, true);
     } catch (error) {
